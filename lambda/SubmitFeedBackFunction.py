@@ -7,7 +7,7 @@ import uuid  # To generate unique feedback IDs
 
 # Configurable variables with defaults from environment variables
 TABLE_NAME = os.environ.get('TABLE_NAME', 'Feedback-escott-ll10t')  # DynamoDB Table name for storing feedback
-BUCKET_NAME = os.environ.get('BUCKET_NAME', '	feedback-pdf-escott-ll10t')  # S3 bucket name for storing feedback attachments
+BUCKET_NAME = os.environ.get('BUCKET_NAME', 'feedback-pdf-escott-ll10t')  # S3 bucket name for storing feedback attachments
 ADMIN_EMAIL = os.environ.get('ADMIN_EMAIL', 'elliotscott2111@gmail.com')  # Admin email to receive notifications
 REGION = os.environ.get('REGION', 'eu-north-1')  # AWS region for resources
 
