@@ -1,40 +1,70 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Button from './Button';
 import Card from './Card';
 
-const DUMMY_SUBMISSIONS = [
-  {
-    feedback_id: 'dummy-001',
-    name: 'Alex Morgan',
-    email: 'alex.morgan@example.com',
-    message: 'Attached is the Q4 design review feedback PDF with annotated screenshots.',
-    file_name: 'q4-design-feedback.pdf',
-    file_url: null,
-    timestamp: '2026-12-16T10:15:00Z',
-  },
-  {
-    feedback_id: 'dummy-002',
-    name: 'Jamie Patel',
-    email: 'jamie.patel@example.com',
-    message: 'Here are the accessibility audit notes and suggested improvements.',
-    file_name: 'accessibility-audit-notes.pdf',
-    file_url: null,
-    timestamp: '2026-12-17T14:42:00Z',
-  },
-  {
-    feedback_id: 'dummy-003',
-    name: 'Samira Chen',
-    email: 'samira.chen@example.com',
-    message: 'Summary of user testing feedback collected from the latest release.',
-    file_name: 'user-testing-summary.pdf',
-    file_url: null,
-    timestamp: '2026-12-18T09:30:00Z',
-  },
-];
+const SUBMISSIONS_API_URL =
+  import.meta.env.VITE_SUBMISSIONS_API_URL ||
+  'https://9nb7nivsgj.execute-api.eu-north-1.amazonaws.com/prod/submissions';
+
+function isValidUnexpiredPdfUrl(fileUrl, nowMs = Date.now()) {
+  if (typeof fileUrl !== 'string') return false;
+
+  const trimmed = fileUrl.trim();
+  if (!trimmed || trimmed.toLowerCase() === 'none' || trimmed.toLowerCase() === 'null') {
+    return false;
+  }
+
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return false;
+    }
+
+    if (!parsed.pathname.toLowerCase().endsWith('.pdf')) {
+      return false;
+    }
+
+    // AWS Signature Version 4 (default in eu-north-1): X-Amz-Date + X-Amz-Expires
+    const amzDate = parsed.searchParams.get('X-Amz-Date');
+    const amzExpires = parsed.searchParams.get('X-Amz-Expires');
+    if (amzDate && amzExpires) {
+      const match = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$/.exec(amzDate);
+      if (!match) return false;
+
+      const [, year, month, day, hour, minute, second] = match.map(Number);
+      const signedAtMs = Date.UTC(year, month - 1, day, hour, minute, second);
+      const expiresInSeconds = Number(amzExpires);
+      if (!Number.isFinite(expiresInSeconds) || expiresInSeconds <= 0) {
+        return false;
+      }
+
+      return signedAtMs + expiresInSeconds * 1000 > nowMs;
+    }
+
+    // AWS Signature Version 2 fallback: Expires (Unix epoch seconds)
+    const expiresParam = parsed.searchParams.get('Expires');
+    if (expiresParam) {
+      const expiresEpoch = Number(expiresParam);
+      if (!Number.isFinite(expiresEpoch)) return false;
+      return expiresEpoch * 1000 > nowMs;
+    }
+
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+function isValidSubmission(item, nowMs = Date.now()) {
+  if (!item || typeof item !== 'object') return false;
+  return isValidUnexpiredPdfUrl(item.file_url, nowMs);
+}
 
 function formatDate(timestamp) {
   if (!timestamp) return 'Unknown date';
-  return new Date(timestamp).toLocaleDateString(undefined, {
+    const parsed = new Date(timestamp);
+    if(Number.isNaN(parsed.getTime())) return 'Unknown date';
+  return parsed.toLocaleDateString(undefined, {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
@@ -42,12 +72,59 @@ function formatDate(timestamp) {
 }
 
 function Submissions({ onBack }) {
-  const [submissions] = useState(DUMMY_SUBMISSIONS);
+  const [submissions, setSubmissions] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const fetchSubmissions = useCallback(async (signal) => {
+    setIsLoading(true);
+    setError('');
+
+    try {
+      const res = await fetch(SUBMISSIONS_API_URL, {
+        method: 'GET',
+        signal,
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.message || 'Failed to load submissions.');
+      }
+
+      const rawItems = Array.isArray(data)
+        ? data
+        : Array.isArray(data.submissions)
+          ? data.submissions
+          : [];
+
+      const nowMs = Date.now();
+      const validItems = rawItems
+        .filter((item) => isValidSubmission(item, nowMs))
+        .sort((a, b) => (b.timestamp || '').localeCompare(a.timestamp || ''));
+
+      setSubmissions(validItems);
+      setCurrentIndex(0);
+    } catch (err) {
+      if (err.name === 'AbortError') return;
+      setError(err.message || 'Could not load submissions. Please try again.');
+      setSubmissions([]);
+    } finally {
+      if (!signal?.aborted) {
+        setIsLoading(false);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchSubmissions(controller.signal);
+    return () => controller.abort();
+  }, [fetchSubmissions]);
 
   const total = submissions.length;
   const current = submissions[currentIndex];
-  const canCycle = total > 1;
+  const canCycle = !isLoading && total > 1;
 
   const handlePrev = () => {
     setCurrentIndex((prev) => (prev - 1 + total) % total);
@@ -59,10 +136,13 @@ function Submissions({ onBack }) {
 
   const metadataFields = current
     ? [
-      { label: 'Submitted By', value: current.name },
-      { label: 'Date', value: formatDate(current.timestamp) },
-      { label: 'Email', value: current.email, fullWidth: true },
-    ]
+        { label: 'Submitted By', value: current.name || 'Anonymous' },
+  { label: 'Date', value: formatDate(current.timestamp) },
+  { label: 'Email', value: current.email || 'Not provided', fullWidth: true },
+        ...(current.message
+    ? [{ label: 'Message', value: current.message, fullWidth: true }]
+    : []),
+      ]
     : [];
 
   return (
@@ -72,88 +152,106 @@ function Submissions({ onBack }) {
           Submitted PDFs
         </h2>
         <span className="inline-block px-3 py-1 rounded-full text-xs font-medium bg-[#c4622d]/10 text-[#8f3b16]">
-          {total > 0 ? `PDF ${currentIndex + 1} of ${total}` : 'No PDFs yet'}
+          {isLoading
+            ? 'Loading PDFs...'
+            : total > 0
+              ? `PDF ${currentIndex + 1} of ${total}`
+              : 'No active PDFs'}
         </span>
       </div>
 
-      {current ? (
-        <div className="space-y-4">
-                <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-lg border border-neutral-300/80 bg-white/90 text-sm">
-                  {metadataFields.map(({ label, value, fullWidth }) => (
-                    <div
-                      key={label}
-                      className={`min-w-0 ${fullWidth ? 'sm:col-span-2' : ''}`.trim()}
-                    >
-                      <dt className="text-xs font-medium uppercase tracking-wide text-slate-400">
-                        {label}
-                      </dt>
-                        <dd className="text-slate-700 font-medium break-words">
-                          {value}
-                        </dd>
-                    </div>
-                  ))}
-                </dl>
+        {
+          isLoading?(
+        <div className = "p-10 rounded-lg border border-neutral-300/80 bg-white/90 text-center text-slate-500" >
+              Loading submitted PDFs...
+        </div>
+  ) : error ? (
+    <div className="p-6 rounded-lg border border-red-200 bg-red-50/80 text-center space-y-3">
+      <p className="text-red-700 text-sm font-medium">{error}</p>
+      <Button
+        type="button"
+        variant="secondary"
+        onClick={() => fetchSubmissions()}
+        className="max-w-[180px] mx-auto"
+      >
+        Try Again
+      </Button>
+    </div>
+  ) : current ? (
+    <div className="space-y-4">
+      <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-lg border border-neutral-300/80 bg-white/90 text-sm">
+        {metadataFields.map(({ label, value, fullWidth }) => (
+          <div
+            key={label}
+            className={`min-w-0 ${fullWidth ? 'sm:col-span-2' : ''}`.trim()}
+          >
+            <dt className="text-xs font-medium uppercase tracking-wide text-slate-400">
+              {label}
+            </dt>
+            <dd className="text-slate-700 font-medium break-words whitespace-pre-wrap">
+              {value}
+            </dd>
+          </div>
+        ))}
+      </dl>
 
-                {current.file_url ? (
-                  <iframe
-                    src={current.file_url}
-                    title={current.file_name || `Submission ${current.feedback_id}`}
-                    className="w-full h-[360px] rounded-lg border border-neutral-300/80 bg-white"
-                  />
-                ) : (
-                  <div className="w-full min-h-[280px] rounded-lg border border-dashed border-[#c4622d]/35 bg-[#c4622d]/[0.04] p-6 flex flex-col items-center justify-center text-center">
-                    <div className="w-12 h-14 mb-3 rounded-lg bg-[#c4622d]/15 text-[#8f3b16] flex items-center justify-center font-bold text-sm tracking-wide">
-                      PDF
-                    </div>
-                    <p className="text-slate-800 font-semibold text-base">
-                      {current.file_name || `${current.feedback_id}.pdf`}
-                    </p>
-                    <p className="text-slate-600 text-sm mt-2 max-w-md">
-                      {current.message}
-                    </p>
-                    <span className="mt-4 inline-block px-3 py-1 rounded-md text-xs font-medium bg-white/90 border border-neutral-200 text-slate-500">
-                      Dummy PDF preview &mdash; live DynamoDB &amp; S3 PDFs coming next
-                    </span>
-                  </div>
-                )}
-              </div>
-            ) : (
-            <div className="p-8 rounded-lg border border-neutral-300/80 bg-white/90 text-center text-slate-500">
-              No PDF submissions found.
-            </div>
-      )}
-
-            <div className="grid grid-cols-2 gap-3 mt-5">
-              <Button
-                id="prevSubmission"
-                type="button"
-                onClick={handlePrev}
-                disabled={!canCycle}
-              >
-                Previous
-              </Button>
-
-              <Button
-                id="nextSubmission"
-                type="button"
-                onClick={handleNext}
-                disabled={!canCycle}
-              >
-                Next
-              </Button>
-            </div>
-
-            <Button
-              id="backToSubmission"
-              type="button"
-              variant="secondary"
-              onClick={onBack}
-              className="mt-3"
-            >
-              Back to Submission
-            </Button>
-          </Card>
-          );
+      <div className="space-y-2">
+        <iframe
+          key={current.feedback_id || current.file_url}
+          src={current.file_url}
+          title={current.file_name || `Submission ${current.feedback_id}`}
+          className="w-full h-[420px] rounded-lg border border-neutral-300/80 bg-white"
+        />
+        <div className="text-right">
+          <a
+            href={current.file_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-xs font-medium text-[#8f3b16] hover:text-[#c4622d] underline underline-offset-2"
+          >
+            Open PDF in new tab
+          </a>
+        </div>
+      </div>
+    </div>
+  ) : (
+    <div className="p-8 rounded-lg border border-neutral-300/80 bg-white/90 text-center text-slate-500">
+      No valid, unexpired PDF submissions found.
+    </div>
+  )
 }
 
-          export default Submissions;
+      <div className="grid grid-cols-2 gap-3 mt-5">
+        <Button
+          id="prevSubmission"
+          type="button"
+          onClick={handlePrev}
+          disabled={!canCycle}
+        >
+          Previous
+        </Button>
+
+        <Button
+          id="nextSubmission"
+          type="button"
+          onClick={handleNext}
+          disabled={!canCycle}
+        >
+          Next
+        </Button>
+      </div>
+
+<Button
+  id="backToSubmission"
+  type="button"
+  variant="secondary"
+  onClick={onBack}
+  className="mt-3"
+>
+  Back to Submission
+</Button>
+    </Card >
+  );
+}
+
+export default Submissions;
