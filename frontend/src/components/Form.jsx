@@ -84,7 +84,7 @@ function Form() {
             value={name}
             onChange={(e) => setName(e.target.value)}
             required
-            className="w-full p-3 border border-neutral-300/80 rounded-lg text-base bg-white/90 text-slate-800 transition focus:outline-none focus:border-red-600 focus:ring-3 focus:ring-red-600/15"
+            className="w-full p-3 border border-neutral-300/80 rounded-lg text-base bg-white/90 text-slate-800 transition focus:outline-none focus:border-[#9b3740] focus:ring-3 focus:ring-[#9b3740]/15"
           />
 
           <input
@@ -94,7 +94,7 @@ function Form() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
-            className="w-full p-3 border border-neutral-300/80 rounded-lg text-base bg-white/90 text-slate-800 transition focus:outline-none focus:border-red-600 focus:ring-3 focus:ring-red-600/15"
+            className="w-full p-3 border border-neutral-300/80 rounded-lg text-base bg-white/90 text-slate-800 transition focus:outline-none focus:border-[#9b3740] focus:ring-3 focus:ring-[#9b3740]/15"
           />
 
           <textarea
@@ -104,7 +104,7 @@ function Form() {
             value={message}
             onChange={(e) => setMessage(e.target.value)}
             required
-            className="w-full p-3 border border-neutral-300/80 rounded-lg text-base bg-white/90 text-slate-800 transition focus:outline-none focus:border-red-600 focus:ring-3 focus:ring-red-600/15"
+            className="w-full p-3 border border-neutral-300/80 rounded-lg text-base bg-white/90 text-slate-800 transition focus:outline-none focus:border-[#9b3740] focus:ring-3 focus:ring-[#9b3740]/15"
           />
 
           <input
@@ -113,14 +113,14 @@ function Form() {
             id="file"
             accept="application/pdf"
             onChange={(e) => setFile(e.target.files?.[0] || null)}
-            className="w-full p-2.5 border border-neutral-300/80 rounded-lg text-sm bg-white/90 text-slate-700 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:bg-red-50 file:text-red-700 file:font-medium hover:file:bg-red-100 cursor-pointer"
+            className="w-full p-2.5 border border-neutral-300/80 rounded-lg text-sm bg-white/90 text-slate-700 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:bg-[#9b3740]/10 file:text-[#7a2832] file:font-medium hover:file:bg-[#9b3740]/20 cursor-pointer"
           />
         </div>
 
         <button
           type="submit"
           disabled={isSubmitting}
-          className="w-full mt-4 py-3 px-5 rounded-lg text-base font-medium text-white bg-gradient-to-br from-red-600 to-red-800 cursor-pointer transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-red-900/30 disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:translate-y-0"
+          className="w-full mt-4 py-3 px-5 rounded-lg text-base font-medium text-white bg-[linear-gradient(135deg,#9b3740_0%,#5c1c28_100%)] cursor-pointer transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-[#5c1c28]/40 disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:translate-y-0"
         >
           {isSubmitting ? 'Submitting...' : 'Submit'}
         </button>
@@ -157,7 +157,7 @@ function Form() {
               id="modalOkayButton"
               type="button"
               onClick={handleCloseModal}
-              className="w-full py-3 px-5 rounded-lg text-base font-medium text-white bg-gradient-to-br from-red-600 to-red-800 cursor-pointer transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-red-900/30"
+              className="w-full py-3 px-5 rounded-lg text-base font-medium text-white bg-[linear-gradient(135deg,#9b3740_0%,#5c1c28_100%)] cursor-pointer transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-[#5c1c28]/40"
             >
               Okay
             </button>

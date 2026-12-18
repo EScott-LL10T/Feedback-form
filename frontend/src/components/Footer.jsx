@@ -1,7 +1,7 @@
 function Footer() {
   return (
     <footer className="relative z-10 text-center mt-5 text-sm text-white/80">
-      <p>Created by Elliot Scott</p>
+      <p>&copy; Elliot Scott 2026</p>
     </footer>
   );
 }
