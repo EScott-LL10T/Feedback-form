@@ -1,4 +1,4 @@
-name: Deploy Frontend to AWS
+name: Deploy Frontend and Lambda to AWS
 
 on:
   push:
@@ -27,6 +27,7 @@ jobs:
         working-directory: ./frontend
         env:
           VITE_FEEDBACK_API_URL: ${{ secrets.VITE_FEEDBACK_API_URL }}
+          VITE_SUBMISSIONS_API_URL: ${{ secrets.VITE_SUBMISSIONS_API_URL }}
         run: npm run build
 
       - name: Configure AWS credentials
@@ -48,3 +49,22 @@ jobs:
           aws cloudfront create-invalidation \
             --distribution-id $CLOUDFRONT_DIST_ID \
             --paths "/*"
+
+      - name: Package GetSubmissions Lambda
+        if: env.GET_SUBMISSIONS_LAMBDA_NAME != ''
+        env:
+          GET_SUBMISSIONS_LAMBDA_NAME: ${{ secrets.GET_SUBMISSIONS_LAMBDA_NAME }}
+        run: |
+          cd lambda
+          zip -j get-submissions-lambda.zip GetSubmissionsFunction.py
+
+      - name: Deploy GetSubmissions Lambda to AWS
+        if: env.GET_SUBMISSIONS_LAMBDA_NAME != ''
+        env:
+          GET_SUBMISSIONS_LAMBDA_NAME: ${{ secrets.GET_SUBMISSIONS_LAMBDA_NAME }}
+        run: |
+          aws lambda update-function-code \
+            --function-name "$GET_SUBMISSIONS_LAMBDA_NAME" \
+            --zip-file fileb://lambda/get-submissions-lambda.zip
+          aws lambda wait function-updated \
+            --function-name "$GET_SUBMISSIONS_LAMBDA_NAME"

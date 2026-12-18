@@ -13,3 +13,7 @@ frontend/dist/
 npm-debug.log*
 .DS_Store
 Thumbs.db
+
+# Python cache
+__pycache__/
+*.py[cod]
