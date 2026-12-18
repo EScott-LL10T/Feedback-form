@@ -8,8 +8,21 @@ const DEFAULT_SUBMISSIONS_API_URL =
 function resolveSubmissionsApiUrl() {
   const configured = (import.meta.env.VITE_SUBMISSIONS_API_URL || '').trim();
   if (!configured) return DEFAULT_SUBMISSIONS_API_URL;
-  if (/^https?:\/\//i.test(configured)) return configured;
-  return `https://${configured.replace(/^\/+/, '')}`;
+
+  const candidate = /^https?:\/\//i.test(configured)
+    ? configured
+    : `https://${configured.replace(/^\/+/, '')}`;
+
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      return parsed.toString();
+    }
+  } catch {
+    // Fall back to default URL if the configured env var is malformed
+  }
+
+  return DEFAULT_SUBMISSIONS_API_URL;
 }
 
 const SUBMISSIONS_API_URL = resolveSubmissionsApiUrl();
