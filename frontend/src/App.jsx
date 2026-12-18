@@ -1,20 +1,20 @@
-const FEEDBACK_API_URL =
-  import.meta.env.VITE_FEEDBACK_API_URL ||
-  'https://9nb7nivsgj.execute-api.eu-north-1.amazonaws.com/prod/submit';
+import Header from './components/Header';
+import Form from './components/Form';
+import Footer from './components/Footer';
 
 function App() {
   return (
-    <main className="min-h-screen flex items-center justify-center bg-slate-100 p-6">
-      <div className="max-w-lg w-full rounded-2xl bg-white p-8 shadow-md text-center space-y-3">
-        <h1 className="text-3xl font-bold text-slate-800">Feedback Form</h1>
-        <p className="text-slate-600">
-          React and Tailwind CSS are ready. Start building your form here.
-        </p>
-        <p className="text-xs text-slate-400 break-all">
-          API Endpoint: {FEEDBACK_API_URL}
-        </p>
-      </div>
-    </main>
+    <div className="relative min-h-screen bg-gradient-to-br from-red-600 to-red-800 p-8 flex flex-col justify-center items-center text-neutral-800">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 bg-pattern"
+      />
+      <Header />
+      <main className="relative z-10 w-full">
+        <Form />
+      </main>
+      <Footer />
+    </div>
   );
 }
 
