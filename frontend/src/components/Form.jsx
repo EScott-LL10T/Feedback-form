@@ -1,11 +1,13 @@
 import { useRef, useState } from 'react';
+import Button from './Button';
+import Card from './Card';
 import FormInput from './FormInput';
 
 const FEEDBACK_API_URL =
   import.meta.env.VITE_FEEDBACK_API_URL ||
   'https://9nb7nivsgj.execute-api.eu-north-1.amazonaws.com/prod/submit';
 
-function Form() {
+function Form({ onViewSubmissions }) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
@@ -66,13 +68,13 @@ function Form() {
     }
   };
 
+  const handleViewSubmissions = () => {
+    onViewSubmissions?.();
+  };
+
   return (
     <>
-      <form
-        id="feedbackForm"
-        onSubmit={handleSubmit}
-        className="relative z-10 w-full max-w-[500px] mx-auto bg-white/95 backdrop-blur-md p-8 rounded-2xl shadow-2xl border border-white/20"
-      >
+      <Card as="form" id="feedbackForm" onSubmit={handleSubmit}>
         <h2 className="text-[28px] font-semibold mb-5 text-slate-700 text-center">
           Feedback Form
         </h2>
@@ -115,14 +117,20 @@ function Form() {
           />
         </div>
 
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="w-full mt-4 py-3 px-5 rounded-lg text-base font-medium text-white bg-[linear-gradient(135deg,#c4622d_0%,#8f3b16_100%)] cursor-pointer transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-[#8f3b16]/40 disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:translate-y-0"
-        >
-          {isSubmitting ? 'Submitting...' : 'Submit'}
-        </button>
-      </form>
+        <div className="grid grid-cols-2 gap-3 mt-4">
+          <Button type="submit" disabled={isSubmitting}>
+            {isSubmitting ? 'Submitting...' : 'Submit'}
+          </Button>
+
+          <Button
+            id="viewSubmissions"
+            type="button"
+            onClick={handleViewSubmissions}
+          >
+            View Submissions
+          </Button>
+        </div>
+      </Card>
 
       {isModalOpen && (
         <div
@@ -151,14 +159,13 @@ function Form() {
               {modalMessage}
             </p>
 
-            <button
+            <Button
               id="modalOkayButton"
               type="button"
               onClick={handleCloseModal}
-              className="w-full py-3 px-5 rounded-lg text-base font-medium text-white bg-[linear-gradient(135deg,#c4622d_0%,#8f3b16_100%)] cursor-pointer transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-[#8f3b16]/40"
             >
               Okay
-            </button>
+            </Button>
           </div>
         </div>
       )}
