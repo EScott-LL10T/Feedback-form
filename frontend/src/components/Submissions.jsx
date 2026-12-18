@@ -2,9 +2,17 @@ import { useCallback, useEffect, useState } from 'react';
 import Button from './Button';
 import Card from './Card';
 
-const SUBMISSIONS_API_URL =
-  import.meta.env.VITE_SUBMISSIONS_API_URL ||
+const DEFAULT_SUBMISSIONS_API_URL =
   'https://9nb7nivsgj.execute-api.eu-north-1.amazonaws.com/prod/submissions';
+
+function resolveSubmissionsApiUrl() {
+  const configured = (import.meta.env.VITE_SUBMISSIONS_API_URL || '').trim();
+  if (!configured) return DEFAULT_SUBMISSIONS_API_URL;
+  if (/^https?:\/\//i.test(configured)) return configured;
+  return `https://${configured.replace(/^\/+/, '')}`;
+}
+
+const SUBMISSIONS_API_URL = resolveSubmissionsApiUrl();
 
 function isValidUnexpiredPdfUrl(fileUrl, nowMs = Date.now()) {
   if (typeof fileUrl !== 'string') return false;
@@ -62,8 +70,8 @@ function isValidSubmission(item, nowMs = Date.now()) {
 
 function formatDate(timestamp) {
   if (!timestamp) return 'Unknown date';
-    const parsed = new Date(timestamp);
-    if(Number.isNaN(parsed.getTime())) return 'Unknown date';
+  const parsed = new Date(timestamp);
+  if (Number.isNaN(parsed.getTime())) return 'Unknown date';
   return parsed.toLocaleDateString(undefined, {
     year: 'numeric',
     month: 'short',
@@ -87,9 +95,30 @@ function Submissions({ onBack }) {
         signal,
       });
 
-      const data = await res.json();
+      const rawText = await res.text();
+      let data;
+      try {
+        data = rawText ? JSON.parse(rawText) : {};
+      } catch {
+        const preview = rawText.slice(0, 120).replace(/\s+/g, ' ');
+        throw new Error(
+          `Expected JSON from ${SUBMISSIONS_API_URL} (HTTP ${res.status}), received: ${preview || 'empty response'}`
+        );
+      }
+
+      // Support API Gateway responses even if Lambda Proxy Integration is disabled
+      if (data && typeof data.body === 'string') {
+        try {
+          data = JSON.parse(data.body);
+        } catch {
+          throw new Error(
+            `Unexpected response body from ${SUBMISSIONS_API_URL} (HTTP ${res.status}).`
+          );
+        }
+      }
+
       if (!res.ok) {
-        throw new Error(data.message || 'Failed to load submissions.');
+        throw new Error(data.message || `Failed to load submissions (HTTP ${res.status}).`);
       }
 
       const rawItems = Array.isArray(data)
@@ -136,13 +165,13 @@ function Submissions({ onBack }) {
 
   const metadataFields = current
     ? [
-        { label: 'Submitted By', value: current.name || 'Anonymous' },
-  { label: 'Date', value: formatDate(current.timestamp) },
-  { label: 'Email', value: current.email || 'Not provided', fullWidth: true },
-        ...(current.message
-    ? [{ label: 'Message', value: current.message, fullWidth: true }]
-    : []),
-      ]
+      { label: 'Submitted By', value: current.name || 'Anonymous' },
+      { label: 'Date', value: formatDate(current.timestamp) },
+      { label: 'Email', value: current.email || 'Not provided', fullWidth: true },
+      ...(current.message
+        ? [{ label: 'Message', value: current.message, fullWidth: true }]
+        : []),
+    ]
     : [];
 
   return (
@@ -160,66 +189,66 @@ function Submissions({ onBack }) {
         </span>
       </div>
 
-        {
-          isLoading?(
-        <div className = "p-10 rounded-lg border border-neutral-300/80 bg-white/90 text-center text-slate-500" >
-              Loading submitted PDFs...
-        </div>
-  ) : error ? (
-    <div className="p-6 rounded-lg border border-red-200 bg-red-50/80 text-center space-y-3">
-      <p className="text-red-700 text-sm font-medium">{error}</p>
-      <Button
-        type="button"
-        variant="secondary"
-        onClick={() => fetchSubmissions()}
-        className="max-w-[180px] mx-auto"
-      >
-        Try Again
-      </Button>
-    </div>
-  ) : current ? (
-    <div className="space-y-4">
-      <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-lg border border-neutral-300/80 bg-white/90 text-sm">
-        {metadataFields.map(({ label, value, fullWidth }) => (
-          <div
-            key={label}
-            className={`min-w-0 ${fullWidth ? 'sm:col-span-2' : ''}`.trim()}
-          >
-            <dt className="text-xs font-medium uppercase tracking-wide text-slate-400">
-              {label}
-            </dt>
-            <dd className="text-slate-700 font-medium break-words whitespace-pre-wrap">
-              {value}
-            </dd>
+      {
+        isLoading ? (
+          <div className="p-10 rounded-lg border border-neutral-300/80 bg-white/90 text-center text-slate-500" >
+            Loading submitted PDFs...
           </div>
-        ))}
-      </dl>
+        ) : error ? (
+          <div className="p-6 rounded-lg border border-red-200 bg-red-50/80 text-center space-y-3">
+            <p className="text-red-700 text-sm font-medium">{error}</p>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => fetchSubmissions()}
+              className="max-w-[180px] mx-auto"
+            >
+              Try Again
+            </Button>
+          </div>
+        ) : current ? (
+          <div className="space-y-4">
+            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-lg border border-neutral-300/80 bg-white/90 text-sm">
+              {metadataFields.map(({ label, value, fullWidth }) => (
+                <div
+                  key={label}
+                  className={`min-w-0 ${fullWidth ? 'sm:col-span-2' : ''}`.trim()}
+                >
+                  <dt className="text-xs font-medium uppercase tracking-wide text-slate-400">
+                    {label}
+                  </dt>
+                  <dd className="text-slate-700 font-medium break-words whitespace-pre-wrap">
+                    {value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
 
-      <div className="space-y-2">
-        <iframe
-          key={current.feedback_id || current.file_url}
-          src={current.file_url}
-          title={current.file_name || `Submission ${current.feedback_id}`}
-          className="w-full h-[420px] rounded-lg border border-neutral-300/80 bg-white"
-        />
-        <div className="text-right">
-          <a
-            href={current.file_url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-xs font-medium text-[#8f3b16] hover:text-[#c4622d] underline underline-offset-2"
-          >
-            Open PDF in new tab
-          </a>
-        </div>
-      </div>
-    </div>
-  ) : (
-    <div className="p-8 rounded-lg border border-neutral-300/80 bg-white/90 text-center text-slate-500">
-      No valid, unexpired PDF submissions found.
-    </div>
-  )
-}
+            <div className="space-y-2">
+              <iframe
+                key={current.feedback_id || current.file_url}
+                src={current.file_url}
+                title={current.file_name || `Submission ${current.feedback_id}`}
+                className="w-full h-[420px] rounded-lg border border-neutral-300/80 bg-white"
+              />
+              <div className="text-right">
+                <a
+                  href={current.file_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs font-medium text-[#8f3b16] hover:text-[#c4622d] underline underline-offset-2"
+                >
+                  Open PDF in new tab
+                </a>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="p-8 rounded-lg border border-neutral-300/80 bg-white/90 text-center text-slate-500">
+            No valid, unexpired PDF submissions found.
+          </div>
+        )
+      }
 
       <div className="grid grid-cols-2 gap-3 mt-5">
         <Button
@@ -241,15 +270,15 @@ function Submissions({ onBack }) {
         </Button>
       </div>
 
-<Button
-  id="backToSubmission"
-  type="button"
-  variant="secondary"
-  onClick={onBack}
-  className="mt-3"
->
-  Back to Submission
-</Button>
+      <Button
+        id="backToSubmission"
+        type="button"
+        variant="secondary"
+        onClick={onBack}
+        className="mt-3"
+      >
+        Back to Submission
+      </Button>
     </Card >
   );
 }
