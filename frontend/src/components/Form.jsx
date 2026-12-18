@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import FormInput from './FormInput';
 
 const FEEDBACK_API_URL =
   import.meta.env.VITE_FEEDBACK_API_URL ||
@@ -77,50 +78,47 @@ function Form() {
         </h2>
 
         <div className="space-y-3">
-          <input
+          <FormInput
             type="text"
             id="name"
             placeholder="Your Name"
             value={name}
             onChange={(e) => setName(e.target.value)}
             required
-            className="w-full p-3 border border-neutral-300/80 rounded-lg text-base bg-white/90 text-slate-800 transition focus:outline-none focus:border-[#9b3740] focus:ring-3 focus:ring-[#9b3740]/15"
           />
 
-          <input
+          <FormInput
             type="email"
             id="email"
             placeholder="Your Email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
-            className="w-full p-3 border border-neutral-300/80 rounded-lg text-base bg-white/90 text-slate-800 transition focus:outline-none focus:border-[#9b3740] focus:ring-3 focus:ring-[#9b3740]/15"
           />
 
-          <textarea
+          <FormInput
+            as="textarea"
             id="message"
             rows={4}
             placeholder="Your Message"
             value={message}
             onChange={(e) => setMessage(e.target.value)}
             required
-            className="w-full p-3 border border-neutral-300/80 rounded-lg text-base bg-white/90 text-slate-800 transition focus:outline-none focus:border-[#9b3740] focus:ring-3 focus:ring-[#9b3740]/15"
           />
 
-          <input
+          <FormInput
             ref={fileInputRef}
             type="file"
             id="file"
             accept="application/pdf"
             onChange={(e) => setFile(e.target.files?.[0] || null)}
-            className="w-full p-2.5 border border-neutral-300/80 rounded-lg text-sm bg-white/90 text-slate-700 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:bg-[#9b3740]/10 file:text-[#7a2832] file:font-medium hover:file:bg-[#9b3740]/20 cursor-pointer"
           />
         </div>
 
         <button
           type="submit"
           disabled={isSubmitting}
-          className="w-full mt-4 py-3 px-5 rounded-lg text-base font-medium text-white bg-[linear-gradient(135deg,#9b3740_0%,#5c1c28_100%)] cursor-pointer transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-[#5c1c28]/40 disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:translate-y-0"
+          className="w-full mt-4 py-3 px-5 rounded-lg text-base font-medium text-white bg-[linear-gradient(135deg,#c4622d_0%,#8f3b16_100%)] cursor-pointer transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-[#8f3b16]/40 disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:translate-y-0"
         >
           {isSubmitting ? 'Submitting...' : 'Submit'}
         </button>
@@ -157,7 +155,7 @@ function Form() {
               id="modalOkayButton"
               type="button"
               onClick={handleCloseModal}
-              className="w-full py-3 px-5 rounded-lg text-base font-medium text-white bg-[linear-gradient(135deg,#9b3740_0%,#5c1c28_100%)] cursor-pointer transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-[#5c1c28]/40"
+              className="w-full py-3 px-5 rounded-lg text-base font-medium text-white bg-[linear-gradient(135deg,#c4622d_0%,#8f3b16_100%)] cursor-pointer transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-[#8f3b16]/40"
             >
               Okay
             </button>

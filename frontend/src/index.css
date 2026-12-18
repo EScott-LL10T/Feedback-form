@@ -4,7 +4,7 @@ body {
   font-family: 'Roboto', system-ui, -apple-system, sans-serif;
   min-height: 100vh;
   margin: 0;
-  background: linear-gradient(135deg, #792b32 0%, #42151d 100%);
+  background: linear-gradient(135deg, #c4622d 0%, #8f3b16 100%);
   position: relative;
   color: #333;
 }
