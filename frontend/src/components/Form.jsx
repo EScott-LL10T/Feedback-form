@@ -105,6 +105,7 @@ function Form({ onViewSubmissions }) {
             placeholder="Your Message"
             value={message}
             onChange={(e) => setMessage(e.target.value)}
+            className="resize-none"
             required
           />
 
